@@ -5,7 +5,41 @@ Test a page in Chromium at **390 px** and **1280 px**. AtlasQA checks six rules 
 ![AtlasQA showing three flagged checks on a synthetic checkout page](docs/review.png)
 
 ## Reproduce the checkout example
+## Contribute to AtlasQA
 
+AtlasQA welcomes developers, QA engineers, students and
+first-time open-source contributors.
+
+Help us build a practical, accessible and reliable web
+testing toolkit.
+
+### Open contribution opportunities
+
+| Task | Difficulty |
+|------|------------|
+| [Keyboard navigation tests](https://github.com/rayane-el-mesbahi/atlasqa/issues/1) | Beginner |
+| [Accessible button detection](https://github.com/rayane-el-mesbahi/atlasqa/issues/2) | Intermediate |
+| [Custom inspection report names](https://github.com/rayane-el-mesbahi/atlasqa/issues/3) | Intermediate |
+
+### How to contribute
+
+1. Choose an available issue.
+2. Comment on the issue to discuss your approach.
+3. Fork the repository.
+4. Create a feature branch.
+5. Implement and test your changes.
+6. Submit a pull request for review.
+
+### Useful links
+
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Browse open issues](https://github.com/rayane-el-mesbahi/atlasqa/issues)
+- [Latest release](https://github.com/rayane-el-mesbahi/atlasqa/releases/latest)
+
+Bug reports, documentation improvements and feature
+suggestions are also welcome.
+
+---
 The sample store serves two pages. The second removes the button label and sets a minimum content width of 560 px. The label fails at both sizes. The width only fails on the smaller screen.
 
 | Page | Clear | Review | What needs investigation |
