@@ -14,6 +14,49 @@ async function local(server) {
   await once(server,'listening')
   return 'http://127.0.0.1:'+server.address().port
 }
+
+async function checkReportKeyboard(page) {
+  const focused=async locator=>assert.ok(await locator.evaluate(el=>el===document.activeElement),
+    'Expected focus on '+locator)
+  const tabTo=async locator=>{
+    await page.keyboard.press('Tab')
+    await focused(locator)
+  }
+  const result=page.getByRole('combobox',{name:'Result filter'})
+  const width=page.getByRole('combobox',{name:'Viewport'})
+  const findings=page.locator('details')
+  await tabTo(page.locator('#shots a').first())
+  await tabTo(page.locator('#shots a').nth(1))
+  await tabTo(result)
+  await page.keyboard.press('r')
+  await focused(result)
+  assert.equal(await result.inputValue(),'Review')
+  assert.equal(await findings.count(),3)
+
+  await tabTo(width)
+  await page.keyboard.press('ArrowDown')
+  await focused(width)
+  assert.equal(await width.inputValue(),'390')
+  assert.equal(await findings.count(),2)
+  assert.equal(await findings.filter({hasText:'390 px'}).count(),2)
+  await tabTo(page.getByRole('button',{name:'Export JSON'}))
+  await tabTo(page.getByRole('button',{name:'Print / PDF'}))
+
+  const first=findings.first()
+  const summary=first.locator('summary')
+  await tabTo(summary)
+  const evidence=first.locator('p')
+  assert.equal(await evidence.count(),1)
+  assert.ok(await evidence.isHidden())
+  for(const [key,open] of [['Enter',true],['Space',false]]){
+    await page.keyboard.press(key)
+    await focused(summary)
+    assert.equal(await first.evaluate(row=>row.open),open)
+    assert.equal(await evidence.isVisible(),open)
+  }
+  await tabTo(findings.nth(1).locator('summary'))
+}
+
 const store=createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
   res.end(fixture(req.url==='/broken'))
@@ -49,7 +92,9 @@ try {
     assert.equal(await page.locator('.Clear').count(),12-flagged.length)
     console.log(path,12-flagged.length,'clear,',flagged.length,'review')
     if(path==='/broken'){
-      await page.locator('#filter').selectOption({label:'Review'})
+      await checkReportKeyboard(page)
+      // Restore both widths for the documentation screenshot.
+      await page.locator('#device').selectOption({index:0})
       assert.equal(await page.locator('details').count(),3)
       await page.locator('summary').nth(1).click()
       await capture('review')
