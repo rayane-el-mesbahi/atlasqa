@@ -4,6 +4,12 @@ Test a page in Chromium at **390 px** and **1280 px**. AtlasQA checks six rules 
 
 ![AtlasQA showing three flagged checks on a synthetic checkout page](docs/review.png)
 
+## Technical walkthrough
+
+Learn how AtlasQA identifies responsive layout problems,
+checks basic accessibility and generates screenshot evidence.
+
+[Read the technical article on DEV Community](https://dev.to/rayaneelmesbahi/i-built-an-open-source-web-testing-dashboard-with-playwright-to-catch-responsive-layout-bugs-4ki4)
 
 ## Contribute to AtlasQA
 
