@@ -4,7 +4,7 @@ Test a page in Chromium at **390 px** and **1280 px**. AtlasQA checks six rules 
 
 ![AtlasQA showing three flagged checks on a synthetic checkout page](docs/review.png)
 
-## Reproduce the checkout example
+
 ## Contribute to AtlasQA
 
 AtlasQA welcomes developers, QA engineers, students and
@@ -40,6 +40,7 @@ Bug reports, documentation improvements and feature
 suggestions are also welcome.
 
 ---
+## Reproduce the checkout example
 The sample store serves two pages. The second removes the button label and sets a minimum content width of 560 px. The label fails at both sizes. The width only fails on the smaller screen.
 
 | Page | Clear | Review | What needs investigation |
