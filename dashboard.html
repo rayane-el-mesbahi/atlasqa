@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AtlasQA · Test report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182739;font:15px/1.5 system-ui}main,header{max-width:1080px;margin:auto;padding:0 5%}header{display:flex;align-items:center;gap:10px;height:80px;font-size:20px;font-weight:750;border-bottom:1px solid #d9dfe8}i{display:grid;place-items:center;background:#19344d;color:#99ead5;border-radius:10px;width:36px;height:36px}small,.meta{font:12px/1.6 monospace;color:#53657b;overflow-wrap:anywhere}header small{margin-left:auto}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1.6px;margin:32px 0 4px}p{color:#53657b;margin:6px 0 18px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}article,section{background:white;border:1px solid #dce2eb;border-radius:14px;overflow:hidden}article{padding:16px}strong{display:block;font-size:32px}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}button,select{font:inherit;padding:9px 12px;border:1px solid #cbd4df;border-radius:8px;background:white;color:inherit;cursor:pointer}button:hover{background:#e3ecf1}#save{margin-left:auto;background:#19344d;color:white}summary{cursor:pointer;display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:10px;padding:15px 18px}details+details{border-top:1px solid #e4e8ef}details p{padding:0 18px;overflow-wrap:anywhere}summary:hover{background:#f9fafc}b{font-size:14px}em{font:600 12px system-ui;border-radius:20px;background:#e0f5ed;color:#10604d;padding:5px 10px}.Detected{background:#e5ebff;color:#344fac}.Review,.Missed{background:#fff0e2;color:#994319}footer{padding:24px 0 44px;color:#58667b}iframe{position:absolute;left:-10000px;border:0}
+@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}summary{grid-template-columns:1fr auto}summary small{grid-row:2;grid-column:1/-1}#save{margin:0}}
+@media print{nav,iframe{display:none}details{break-inside:avoid}body{background:white}header{height:45px}}
+</style>
+<header><i>Λ</i>AtlasQA <small>WEB QA / 0.2</small></header>
+<main><h1 id="title">Running checks…</h1><div class="meta" id="source"></div><p id="note"></p>
+<div class="grid" id="stats"></div>
+<div id="shots" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px"></div><nav><select id="filter" aria-label="Result filter"><option>All results</option><option>Detected</option><option>Review</option><option>Missed</option><option>Clear</option></select><select id="device" aria-label="Viewport"><option>All widths</option><option>390</option><option>1280</option></select><button id="save">Export JSON</button><button onclick="print()">Print / PDF</button></nav>
+<section id="rows" aria-live="polite"></section><footer>Expand a check for evidence. These six checks are a first review, not an accessibility certification.</footer></main>
+<script>
+/*INJECT*/
+const el=id=>document.getElementById(id)
+function add(parent,tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ parent.append(node)
+ return node
+}
+function show(data){
+ for(const shot of data.captures||[]){
+   const card=add(el('shots'),'article','')
+   card.style.cssText='flex:1;min-width:135px'
+   const link=add(card,'a',shot.page+' · '+shot.width+' px')
+   link.href=shot.src
+   link.download=shot.page+'-'+shot.width+'.png'
+   link.style.cssText='color:#195273;font-size:13px'
+   const img=add(link,'img','')
+   img.src=shot.src
+   img.alt='Download viewport screenshot'
+   img.style.cssText='display:block;width:100%;height:110px;object-fit:contain;object-position:top;background:#f2f5f8;margin-top:10px'
+ }
+ const rows=data.rows
+ const count=s=>rows.filter(r=>r.state===s).length
+ const failed=count('Review')+count('Missed')
+ el('title').textContent=data.demo?'Checkout smoke tests':'Page inspection'
+ el('source').textContent=data.target+'  /  '+data.time
+ el('note').textContent=data.demo?'Detected = a deliberately inserted fault found by the checker. Missed = an expected fault went unnoticed.':'Review flags a possible issue. Confirm it manually before filing a bug.'
+ for(const [label,n] of [['Checks',rows.length],['Clear',count('Clear')],['Detected',count('Detected')],['Needs attention',failed]]){
+  const card=add(el('stats'),'article',label)
+  add(card,'strong',n)
+ }
+ function render(){
+  el('rows').replaceChildren()
+  const subset=rows.filter(r=>(!el('filter').selectedIndex||r.state===el('filter').value)&&(!el('device').selectedIndex||String(r.width)===el('device').value))
+  for(const r of subset){
+   const d=add(el('rows'),'details','')
+   const s=add(d,'summary','')
+   add(s,'b',r.name)
+   add(s,'small',r.page+' · '+r.width+' px')
+   add(s,'em',r.state).className=r.state
+   add(d,'p',r.evidence+' — '+r.tip)
+  }
+  if(!subset.length)add(el('rows'),'article','No matching checks.')
+ }
+ el('filter').onchange=el('device').onchange=render
+ el('save').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download='atlasqa.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ render()
+}
+</script></html>
