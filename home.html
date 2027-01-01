@@ -7,6 +7,8 @@
 #limit{max-width:110px}#visual-status{overflow-wrap:anywhere}
 #compare{background:#14334c;color:white}#visual h2{margin:0}
 #visual button{font-size:15px}#visual .line{margin-top:14px}
+#a11y-status{overflow-wrap:anywhere}
+#audit-access{background:#14334c;color:white}
 </style>
 <header><i>Λ</i>AtlasQA <small>LOCAL / 0.2</small></header>
 <h1>Check a page at your chosen widths.</h1>
@@ -32,6 +34,13 @@
 <button id="example">Try checkout example</button></div>
 <p id="visual-status" role="status"></p>
 </section>
+<section>
+<h2>Accessibility audit</h2>
+<p>Check the URL and widths above with axe-core. Review contrast, button names, form labels and other WCAG-related findings. Reports include selectors and may contain sensitive details.</p>
+<div class="line"><button id="audit-access">Audit accessibility</button>
+<button id="audit-example">Try accessibility example</button></div>
+<p id="a11y-status" role="status"></p>
+</section>
 <h2>Recent reports</h2><div id="history"></div><footer><small>Latest 25 runs · Delete files in reports to remove local evidence.</small></footer>
 <script>
 const el=id=>document.getElementById(id)
@@ -46,7 +55,8 @@ async function historyList(){
  }
 }
 async function execute(url,mode){
- const status=el(mode?'visual-status':'status')
+ const accessibility=mode==='accessibility'
+ const status=el(accessibility?'a11y-status':mode?'visual-status':'status')
  status.textContent='Running Chromium…'
  document.querySelectorAll('button').forEach(b=>b.disabled=true)
  try{
@@ -58,11 +68,22 @@ async function execute(url,mode){
   }
   if(mode){
    payload.mode=mode
-   payload.limit=el('limit').valueAsNumber
+   if(!accessibility)payload.limit=el('limit').valueAsNumber
   }
   const response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!response.ok)throw Error(await response.text())
-  const {file,checks,issues,saved,review,count}=await response.json()
+  const {file,checks,issues,saved,review,count,json,findings,manual}=await response.json()
+  if(accessibility){
+   status.textContent=findings+' violation instances · '+manual+' manual checks. '
+   for(const [text,path] of [['Open audit',file],['Download HTML',file],['Download JSON',json]]){
+    const link=document.createElement('a')
+    link.href='/'+path
+    link.textContent=text
+    if(text!=='Open audit')link.download=path.split('/').pop()
+    status.append(' ',link,' ')
+   }
+   return
+  }
   if(saved){
    status.textContent='Baseline saved for '+new URL(url).origin+' at '+payload.widths.join(', ')+' px. '+saved
    return
@@ -98,6 +119,10 @@ for(const mode of ['baseline','compare','example']){
   execute(mode==='example'?'':el('url').value.trim(),mode)
  }
 }
+el('audit-access').onclick=()=>{
+ if(el('url').reportValidity())execute(el('url').value.trim(),'accessibility')
+}
+el('audit-example').onclick=()=>execute('','accessibility')
 el('demo').onclick=()=>execute('')
 historyList()
 </script></html>
