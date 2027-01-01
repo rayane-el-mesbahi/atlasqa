@@ -24,19 +24,27 @@ export function compareImages(before,after,limit){
     if(!next)throw Error('Missing matching viewport.')
     const a=decode(old), b=decode(next)
     const total=a.width*a.height
-    let changed=0
+    let changed=0, left=a.width, right=-1, top=a.height, bottom=-1
     for(let i=0;i<a.data.length;i+=4){
       const different=a.data[i]!==b.data[i] || a.data[i+1]!==b.data[i+1] ||
         a.data[i+2]!==b.data[i+2] || a.data[i+3]!==b.data[i+3]
       const grey=Math.round(185+(b.data[i]+b.data[i+1]+b.data[i+2])*0.09)
-      if(different)changed++
+      if(different){
+        changed++
+        const x=(i/4)%a.width, y=Math.floor(i/4/a.width)
+        left=Math.min(left,x)
+        right=Math.max(right,x)
+        top=Math.min(top,y)
+        bottom=Math.max(bottom,y)
+      }
       b.data[i]=different?220:grey
       b.data[i+1]=different?20:grey
       b.data[i+2]=different?86:grey
       b.data[i+3]=255
     }
     const percent=100*changed/total
-    return {width:a.width,changed,total,percent,review:percent>limit,
+    const bounds=changed?{left,right,top,bottom}:null
+    return {width:a.width,bounds,changed,total,percent,review:percent>limit,
       baseline:old.src,current:next.src,difference:encode(b)}
   })
   return {limit,results,review:results.some(r=>r.review)}
