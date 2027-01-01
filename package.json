@@ -1,6 +1,6 @@
 {
  "name":"atlasqa-local",
- "version":"0.2.0",
+ "version":"0.3.0",
  "private":true,
  "type":"module",
  "scripts":{"start":"node start.js","test":"node --test","demo":"node run.js","audit":"node run.js"},

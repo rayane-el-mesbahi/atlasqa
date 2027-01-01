@@ -1,8 +1,43 @@
 # AtlasQA
 
-Test a page in Chromium at **390 px** and **1280 px**. AtlasQA checks six rules at each width, saves viewport screenshots and produces a filterable HTML report with JSON export. Runs locally using Node.js and Playwright.
+[![Tests](https://github.com/rayane-el-mesbahi/atlasqa/actions/workflows/test.yml/badge.svg)](https://github.com/rayane-el-mesbahi/atlasqa/actions/workflows/test.yml) · [MIT](LICENSE) · [Release notes](docs/release-v0.3.0.md) · [Downloads](https://github.com/rayane-el-mesbahi/atlasqa/releases)
 
-![AtlasQA showing three flagged checks on a synthetic checkout page](docs/review.png)
+**AtlasQA** runs locally with Node.js and Playwright. Check responsive layouts, compare screenshots and investigate accessibility issues in Chromium.
+
+![The checkout button loses its visible label at two widths. Pink pixels show the change.](docs/visual-v0.3.0.png)
+
+## What a small visual change can hide
+
+In the simulated checkout, the **Confirm order** label disappears. At a 0.5% change limit, the desktop comparison can stay within tolerance even though the action is unclear. Compare the focused previews, then check the button’s accessible name before approving the change.
+
+| Task | How to try it | Evidence |
+| --- | --- | --- |
+| [Inspect a layout](docs/viewport-widths.md) | Run demo | Six checks per width, screenshots and JSON |
+| [Compare screenshots](docs/visual-regression.md) | Try checkout example | Baseline, current image and highlighted pixels |
+| [Audit accessibility](docs/accessibility.md) | Try accessibility example | Affected elements, impact and suggested fixes |
+
+## Quick start
+
+Install Node.js 22 or newer, then run these commands from the repository in Windows PowerShell. On macOS or Linux use npm and npx without the .cmd suffix.
+
+    npm.cmd install --no-package-lock
+    npx.cmd playwright install chromium
+    npm.cmd start
+
+Open [the dashboard](http://127.0.0.1:4173). Try the built-in examples without entering a URL. For your own authorized page, choose one to five widths from 320 to 2560 px. The default pair is 390 and 1280 px.
+
+<details>
+<summary>View the dashboard and accessibility report</summary>
+
+![Local AtlasQA dashboard](docs/dashboard-v0.3.0.png)
+
+![Simulated checkout accessibility findings](docs/accessibility-v0.3.0.png)
+
+</details>
+
+Keep reports private until you have checked screenshots, selectors and messages. Test keyboard navigation and screen reader behavior separately. Automated scans cannot establish WCAG conformance.
+
+![AtlasQA responsive checkout demo](docs/responsive-v0.3.0.png)
 
 ## Technical walkthrough
 
@@ -56,27 +91,20 @@ The sample store serves two pages. The second removes the button label and sets 
 
 Run `node verify-browser.js` after installation to serve both pages on temporary local ports, test the dashboard and refresh the two documentation screenshots. No external website is required. The built-in demo uses **Detected** for deliberately seeded failures. URL inspections use **Review** because a person should confirm each finding.
 
-![Local dashboard with an example URL](docs/dashboard.png)
+
 
 **Requirements** — Node.js 22 or newer, npm and Playwright Chromium. On macOS or Linux use npm and npx without the .cmd suffix.
 
-## Start the local dashboard
-Open PowerShell in the folder containing package.json.
+## Dashboard walkthrough
 
-    npm.cmd install --no-package-lock
-    npx.cmd playwright install chromium
-    npm.cmd test
-    npm.cmd start
-
-With Chromium already installed for Playwright 1.62.1, skip the second command.
 Keep PowerShell open and visit http://127.0.0.1:4173 in your browser.
 Click Run demo, then Open report. Expect 24 checks and four screenshot thumbnails.
 Click a thumbnail to download the PNG. Try a page you own with Inspect page.
-A single URL gets 12 checks and two screenshots. Review any unexpected results.
+The default pair produces 12 checks and two screenshots. Review any unexpected results.
 Stop the server with Ctrl+C.
 
-The history lists the newest 25 HTML reports by local time. Files remain on disk
-until deleted. Each HTML and JSON report includes viewport screenshots, which may
+The history lists the newest 25 page inspection reports by local time. Files remain on disk
+until deleted. Page inspection reports include viewport screenshots, which may
 contain sensitive information. Keep the server on loopback. Only use it on a
 trusted computer. Do not expose it through a tunnel or network proxy.
 The server permits one inspection at a time. No accounts or remote storage.
