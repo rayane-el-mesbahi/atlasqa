@@ -1,3 +1,4 @@
+import {visualRun} from './visual.js'
 import {inspectionWidths} from './widths.js'
 import {createServer} from 'node:http'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
@@ -15,6 +16,8 @@ export function dashboard(run=audit){
   try{
    if(req.method==='GET'){
     if(req.url==='/')return send(200,home,'text/html')
+    if(/^\/reports\/visual-[a-f0-9-]{36}\.html$/.test(req.url))
+     return send(200,readFileSync(req.url.slice(1)),'text/html')
     if(req.url==='/history'){
      const files=existsSync('reports')?readdirSync('reports').filter(f=>/^run-\d+\.html$/.test(f)).sort().reverse().slice(0,25):[]
      return send(200,JSON.stringify(files),'application/json')
@@ -29,7 +32,7 @@ export function dashboard(run=audit){
     body+=chunk
     if(body.length>4096)return send(413,'URL too long')
    }
-   const {url,widths}=JSON.parse(body)
+   const {url,widths,mode,limit}=JSON.parse(body)
    if(typeof url!=='string')return send(400,'Expected a URL or an empty string.')
    const target=parseTarget(url)
    if(target?.hostname==='127.0.0.1' && target.host===host)return send(400,'Choose a different site.')
@@ -38,7 +41,8 @@ export function dashboard(run=audit){
    if(busy)return send(409,'One inspection is already running.')
    busy=true
    try{
-    const summary=save(await run(url,undefined,selected))
+    const capture=()=>run(url,undefined,selected)
+    const summary=mode===undefined?save(await capture()):await visualRun(mode,target,selected,limit,capture)
     send(200,JSON.stringify(summary),'application/json')
    }finally{busy=false}
   }catch(error){send(400,error.message.slice(0,420))}

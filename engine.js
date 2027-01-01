@@ -28,7 +28,7 @@ try{
      if(!response?.ok())throw Error('Navigation returned '+response?.status())
      if(new URL(page.url()).origin!==target.origin)throw Error('Redirect changed origin. Review the destination before testing.')
     }else await page.setContent(fixture(item.broken))
-    const png=await page.screenshot({type:'png',timeout:12000})
+    const png=await page.screenshot({type:'png',animations:'disabled',caret:'hide',timeout:12000})
     result.captures.push({page:item.name,width,src:'data:image/png;base64,'+png.toString('base64')})
     const checks=await page.evaluate(inspectPage)
     result.rows.push(...classify(checks,item.broken,width).map(r=>({...r,width,page:item.name})))

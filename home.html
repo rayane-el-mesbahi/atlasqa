@@ -4,6 +4,9 @@
 #widths{max-width:320px}
 #hint{display:block;margin-top:8px}
 @media(max-width:560px){form input,#widths{flex-basis:100%}section{padding:18px}}
+#limit{max-width:110px}#visual-status{overflow-wrap:anywhere}
+#compare{background:#14334c;color:white}#visual h2{margin:0}
+#visual button{font-size:15px}#visual .line{margin-top:14px}
 </style>
 <header><i>Λ</i>AtlasQA <small>LOCAL / 0.2</small></header>
 <h1>Check a page at your chosen widths.</h1>
@@ -19,6 +22,16 @@
 <small id="hint">1–5 unique widths, 320–2560 px · Separate with commas · Height 844 px</small>
 <p>Use a trusted page you have permission to test. Reports include screenshots and stay in the local reports folder.</p>
 <div class="line"><button id="demo">Run demo</button><small>Fixed demo · 390 and 1280 px · 24 checks</small></div><p role="status" id="status"></p></section>
+<section id="visual">
+<h2>Visual regression</h2>
+<p>Use the URL and widths above. Save the approved page, then compare after a change. Screenshots stay in the local reports folder.</p>
+<div class="line"><label for="limit">Allowed change (%)</label>
+<input id="limit" type="number" value="0" min="0" max="100" step="any" required>
+<small>Per viewport · 0 for exact matches</small></div>
+<div class="line"><button id="baseline">Save baseline</button><button id="compare">Compare now</button>
+<button id="example">Try checkout example</button></div>
+<p id="visual-status" role="status"></p>
+</section>
 <h2>Recent reports</h2><div id="history"></div><footer><small>Latest 25 runs · Delete files in reports to remove local evidence.</small></footer>
 <script>
 const el=id=>document.getElementById(id)
@@ -32,8 +45,8 @@ async function historyList(){
   el('history').append(a)
  }
 }
-async function execute(url){
- const status=el('status')
+async function execute(url,mode){
+ const status=el(mode?'visual-status':'status')
  status.textContent='Running Chromium…'
  document.querySelectorAll('button').forEach(b=>b.disabled=true)
  try{
@@ -43,9 +56,29 @@ async function execute(url){
    if(!parts.every(s=>/^[0-9]+$/.test(s)))throw Error('Use whole widths separated by commas.')
    payload.widths=parts.map(Number)
   }
+  if(mode){
+   payload.mode=mode
+   payload.limit=el('limit').valueAsNumber
+  }
   const response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!response.ok)throw Error(await response.text())
-  const {file,checks,issues}=await response.json()
+  const {file,checks,issues,saved,review,count}=await response.json()
+  if(saved){
+   status.textContent='Baseline saved for '+new URL(url).origin+' at '+payload.widths.join(', ')+' px. '+saved
+   return
+  }
+  if(mode){
+   status.textContent=(review?'Review changes':'Within limit')+' · '+count+' viewports. '
+   const open=document.createElement('a')
+   open.href='/'+file
+   open.textContent='Open comparison'
+   const download=document.createElement('a')
+   download.href=open.href
+   download.download=file.split('/').pop()
+   download.textContent='Download HTML'
+   status.append(open,' · ',download)
+   return
+  }
   status.textContent=checks+' checks · '+issues+' unexpected results. '
   const link=document.createElement('a')
   link.href='/'+file
@@ -58,6 +91,13 @@ async function execute(url){
 document.querySelector('form').onsubmit=e=>{e.preventDefault();execute(el('url').value.trim())}
 el('reset').onclick=()=>{el('widths').value='390, 1280'}
 el('tablet').onclick=()=>{el('widths').value='390, 768, 1280'}
+for(const mode of ['baseline','compare','example']){
+ el(mode).onclick=()=>{
+  if(mode!=='example'&&!el('url').reportValidity())return
+  if(!el('limit').reportValidity())return
+  execute(mode==='example'?'':el('url').value.trim(),mode)
+ }
+}
 el('demo').onclick=()=>execute('')
 historyList()
 </script></html>
