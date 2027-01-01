@@ -4,6 +4,10 @@
 
 **AtlasQA** runs locally with Node.js and Playwright. Check responsive layouts, compare screenshots and investigate accessibility issues in Chromium.
 
+**[Read the simulated checkout case study (one-page PDF)](docs/AtlasQA-Checkout-Case-Study.pdf)**
+
+The same 3,933 changed pixels triggered a visual alert at 390 px but stayed below the 0.5% threshold at 1280 px. The case study covers four defects, their impact on shoppers and how to retest each fix.
+
 ![The checkout button loses its visible label at two widths. Pink pixels show the change.](docs/visual-v0.3.0.png)
 
 ## What a small visual change can hide
