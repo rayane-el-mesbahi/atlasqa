@@ -24,6 +24,7 @@ test('a single pixel is marked in pink and fails at zero',()=>{
   const [row]=compareImages([blank],[shot(320,1)],0).results
   assert.equal(row.review,true)
   assert.equal(row.changed,1)
+  assert.deepEqual(row.bounds,{left:0,right:0,top:0,bottom:0})
   const pixels=PNG.sync.read(Buffer.from(row.difference.split(',')[1],'base64')).data
   assert.deepEqual([...pixels.subarray(0,4)],[220,20,86,255])
   assert.equal(pixels[4],pixels[5])

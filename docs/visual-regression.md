@@ -35,3 +35,21 @@ information before sharing. Keep client evidence out of version control.
 
 Run `npm test` for PNG and API tests and `node verify-visual.js` for a local
 Chromium check using a 10 by 10 pixel change. The latter uses temporary files.
+
+## Reviewing a comparison
+
+Generate a new comparison after upgrading. Previously saved HTML files keep
+their original layout. The summary counts every viewport with pixel changes
+separately from those exceeding the tolerance. A missing button label can
+still matter even if it occupies less than 0.5% of the screen.
+
+The previews share a crop around all changed pixels, with context where
+space allows. Distant changes may cover most of the image. Coordinates
+are relative to the upper-left corner. Percentages always use the full
+viewport. Click a preview to see the full capture. PNG links download the
+original full-size images.
+
+Choose **Compare with slider** and use the arrow keys or drag the slider.
+Home shows the current capture and End shows the baseline. Press Escape
+to close. The HTML works offline. **Print / Save PDF** opens the browser
+print dialog with static previews. Keep the HTML for interactive review.

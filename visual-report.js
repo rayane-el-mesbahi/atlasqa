@@ -1,31 +1,75 @@
+import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+
+const css=readFileSync(new URL('./visual-report.css',import.meta.url),'utf8')
+const script=readFileSync(new URL('./visual-viewer.js',import.meta.url),'utf8').replace(/\r\n?/g,'\n')
+const hash=createHash('sha256').update(script).digest('base64')
 function escape(value){
   return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 }
-export function visualReport({origin,time,baselineTime,limit,review,results}){
+
+// One crop for all three images. Bounds include the last changed pixel.
+export function focusBox(width,bounds){
+  if(!bounds)return {x:0,y:0,w:width,h:844}
+  const {left,right,top,bottom}=bounds
+  const w=Math.min(width,Math.max(240,right-left+97))
+  const h=Math.min(844,Math.max(150,bottom-top+97))
+  const x=Math.max(0,Math.min(width-w,Math.floor((left+right+1-w)/2)))
+  const y=Math.max(0,Math.min(844-h,Math.floor((top+bottom+1-h)/2)))
+  return {x,y,w,h}
+}
+
+const labels={baseline:'Baseline',current:'Current',difference:'Difference'}
+function panel(row){
+  const {width,bounds,changed,total,percent,review}=row
+  const {x,y,w,h}=focusBox(width,bounds)
+  const frame=`--cap:${410*w/h}px;--paper:${85*w/h}mm;--ratio:${w}/${h};--size:${100*width/w}%;--left:${-100*x/w}%;--top:${-100*y/h}%`
+  const zoomed=w<width||h<844
+  const images=Object.entries(labels).map(([key,label])=>{
+    const src=escape(row[key])
+    return `<figure>
+      <figcaption>${label}<a href="${src}" download="${key}-${width}.png" aria-label="Download ${label} PNG at ${width} pixels">PNG ↓</a></figcaption>
+      <button class="frame" data-view="${key}" aria-label="Expand ${label} at ${width} pixels">
+        <img src="${src}" alt="${label} at ${width} pixels">
+      </button>
+    </figure>`
+  }).join('')
+  return `<section data-width="${width}" data-x="${x}" data-w="${w}" data-h="${h}" style="${frame}">
+    <header><h2>${width} × 844 px</h2><strong class="${review?'review':'pass'}">${review?'Review':'Within limit'}</strong></header>
+    <p>${changed.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} pixels changed · ${percent.toFixed(5)}%</p>
+    <div class="grid">${images}</div>
+    <footer><small>${zoomed?'Detail · '+w+' × '+h+' px at ('+x+', '+y+')':'Full viewport'} · Pink marks changed pixels</small>
+    <button class="wipe">Compare with slider</button></footer>
+  </section>`
+}
+
+export function visualReport({origin,time,baselineTime,limit,results}){
+  const flagged=results.filter(r=>r.review).length
+  const changed=results.filter(r=>r.changed>0).length
+  const status=flagged?'Review changes':changed?'Changes within limit':'No pixel changes'
+  const dates=time===baselineTime?'Same run · '+escape(time):
+    'Baseline '+escape(baselineTime)+' · Current '+escape(time)
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-<title>AtlasQA · Visual comparison</title>
-<style>
-*{box-sizing:border-box}body{margin:0 auto;padding:32px 4%;max-width:1390px;background:#f3f7fa;color:#132e45;font:16px/1.5 system-ui}
-header,h2{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-header{border-bottom:1px solid #ccdce4;padding-bottom:18px;font-weight:750}
-i{background:#14334c;color:#6ff6d6;padding:6px 10px;border-radius:8px;margin-right:8px}
-h1{font-size:clamp(24px,4vw,42px);letter-spacing:-.04em;margin-bottom:4px;overflow-wrap:anywhere}
-p{color:#465f71;margin:6px 0}section{background:white;padding:20px;border-radius:16px;border:1px solid #d3e1eb;margin:24px 0}
-h2{font-size:20px;margin:0 0 12px}strong{font-size:14px;color:#08614d;background:#ddfaf0;border-radius:8px;padding:6px 11px}
-.review{color:#9b2441;background:#ffe7ee}div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-figure{margin:0}figcaption{font-weight:650;padding:12px 0}img{width:100%;height:clamp(240px,35vw,520px);object-fit:contain;object-position:top;background:#f4f7fa;border:1px solid #dae6ed;border-radius:8px}
-a{color:#125b61}@media(max-width:680px){div{grid-template-columns:1fr}}
-@media print{body{padding:0;background:white}section{break-inside:avoid}div{grid-template-columns:repeat(3,1fr)}img{height:270px}}
-</style><header><span><i>Λ</i>AtlasQA / Visual comparison</span>
-<strong class="${review?'review':''}">${review?'Review changes':'Within limit'}</strong></header>
-<h1>${escape(origin)}</h1>
-<p>Baseline ${escape(baselineTime)} · Current ${escape(time)}</p>
-<p>Limit per viewport ${limit}% · Pink marks changed pixels. Select a label to download a full-size PNG.</p>
-${results.map(r=>`<section><h2>${r.width} × 844 px
-<strong class="${r.review?'review':''}">${r.review?'Review':'Within limit'}</strong></h2>
-<p>${r.changed.toLocaleString('en-US')} of ${r.total.toLocaleString('en-US')} pixels changed · ${r.percent.toFixed(5)}%</p>
-<div>${['baseline','current','difference'].map(k=>`<figure><figcaption><a download="${k}-${r.width}.png" href="${escape(r[k])}">${k[0].toUpperCase()+k.slice(1)} ↓</a></figcaption><img alt="${k} at ${r.width} pixels" src="${escape(r[k])}"></figure>`).join('')}</div></section>`).join('')}
-<footer>Exact pixel comparison of visible viewports only. Confirm changes manually. Dynamic content and font differences can affect results.</footer></html>`
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'">
+<title>AtlasQA · Visual comparison</title><style>${css}</style>
+<body><main>
+<header class="brand"><span><i>Λ</i> AtlasQA <small>/ Visual comparison</small></span><button id="print">Print / Save PDF</button></header>
+<header class="heading"><h1>${escape(origin)}</h1><strong class="${flagged?'review':'pass'}">${status}</strong></header>
+<small>${dates}</small>
+<div class="metrics">
+  <div>Viewports tested<b>${results.length}</b></div><div>With changes<b>${changed}</b></div>
+  <div>Over limit<b>${flagged}</b></div><div>Allowed change<b>${limit}%</b></div>
+</div>
+<aside>${changed?'Review changed controls even when the percentage is within the limit.':'The captured pixels match. Test interactions separately.'}
+ Percentages use the entire viewport. <span>Click a preview for the full image.</span></aside>
+${results.map(panel).join('')}
+<small>Exact pixel comparison · Visible area only · Fonts and dynamic content may affect results.</small>
+</main>
+<dialog aria-labelledby="viewer-title">
+<header><h2 id="viewer-title"></h2><button id="close" autofocus>Close ×</button></header>
+<div id="stage"></div>
+<label id="control">Baseline <input type="range" min="0" max="100" value="50" aria-label="Percentage of baseline visible"> Current</label>
+</dialog>
+<script>${script}</script></body></html>`
 }
