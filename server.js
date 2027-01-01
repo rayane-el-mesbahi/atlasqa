@@ -1,3 +1,4 @@
+import {scanAccessibility,saveAccessibility} from './accessibility.js'
 import {visualRun} from './visual.js'
 import {inspectionWidths} from './widths.js'
 import {createServer} from 'node:http'
@@ -18,6 +19,9 @@ export function dashboard(run=audit){
     if(req.url==='/')return send(200,home,'text/html')
     if(/^\/reports\/visual-[a-f0-9-]{36}\.html$/.test(req.url))
      return send(200,readFileSync(req.url.slice(1)),'text/html')
+    if(/^\/reports\/accessibility-[a-f0-9-]{36}\.(html|json)$/.test(req.url)){
+     return send(200,readFileSync(req.url.slice(1)),req.url.endsWith('.json')?'application/json':'text/html')
+    }
     if(req.url==='/history'){
      const files=existsSync('reports')?readdirSync('reports').filter(f=>/^run-\d+\.html$/.test(f)).sort().reverse().slice(0,25):[]
      return send(200,JSON.stringify(files),'application/json')
@@ -41,6 +45,10 @@ export function dashboard(run=audit){
    if(busy)return send(409,'One inspection is already running.')
    busy=true
    try{
+    if(mode==='accessibility'){
+     const data=await scanAccessibility(target,selected)
+     return send(200,JSON.stringify(saveAccessibility(data)),'application/json')
+    }
     const capture=()=>run(url,undefined,selected)
     const summary=mode===undefined?save(await capture()):await visualRun(mode,target,selected,limit,capture)
     send(200,JSON.stringify(summary),'application/json')

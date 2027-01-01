@@ -4,5 +4,5 @@
  "private":true,
  "type":"module",
  "scripts":{"start":"node start.js","test":"node --test","demo":"node run.js","audit":"node run.js"},
- "devDependencies":{"pngjs":"7.0.0","playwright":"1.62.1"}
+ "devDependencies":{"@axe-core/playwright":"4.10.2","pngjs":"7.0.0","playwright":"1.62.1"}
 }
