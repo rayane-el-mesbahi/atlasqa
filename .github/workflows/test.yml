@@ -16,6 +16,7 @@ jobs:
       - run: npm run demo
       - run: node smoke.js
       - run: node verify-browser.js
+      - run: node verify-widths.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:

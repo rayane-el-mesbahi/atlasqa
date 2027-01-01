@@ -10,14 +10,17 @@ if(target && (!['http:','https:'].includes(target.protocol)||target.username||ta
  throw Error('Supply an HTTP(S) page without credentials.')
 return target
 }
-export async function audit(input,driver){
+import {inspectionWidths} from './widths.js'
+
+export async function audit(input,driver,widths){
 const target=parseTarget(input)
+const selected=target?inspectionWidths(widths):views
 const chromium=driver??createRequire(import.meta.url)('playwright').chromium
 const result={demo:!target,target:target?.origin||'Chromium · synthetic pages',time:new Date().toISOString(),rows:[],captures:[]}
 const browser=await chromium.launch()
 try{
  for(const item of target?[{name:'Page',broken:false}]:cases){
-  for(const width of views){
+  for(const width of selected){
    const page=await browser.newPage({acceptDownloads:false,viewport:{width,height:844}})
    try{
     if(target){
