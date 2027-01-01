@@ -1,15 +1,24 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AtlasQA · New inspection</title>
 <style>
 *{box-sizing:border-box}body{background:#f3f6fa;color:#142c41;font:16px/1.5 system-ui;margin:auto;max-width:940px;padding:0 5%}header,.line,form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:26px 0;border-bottom:1px solid #d4dfe9;font-size:21px;font-weight:750}i{background:#14334c;color:#6ff6d6;border-radius:11px;width:38px;height:38px;display:grid;place-items:center}small{font:13px monospace;color:#4d6577}header small{margin-left:auto}h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-.045em;margin:46px 0 14px}p{color:#50697d}section{margin:26px 0;background:white;border-radius:18px;padding:26px;box-shadow:0 6px 20px #142c4108;border:1px solid #dfe6ee}input,button{padding:14px;border-radius:9px;font:inherit;border:1px solid #bbcddc}input{flex:1;min-width:0;width:100%}button{font-weight:650;color:#12384b;background:#e0faf4;border:0;cursor:pointer}button:disabled{opacity:.6}form{margin:9px 0 18px}form button{background:#14334c;color:white}a{color:#12635d;font-weight:650}#status{overflow-wrap:anywhere}#history a{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #d4dfe9;text-decoration:none}#history a:after{content:'View report ↗'}h2{font-size:20px}label{font-weight:650}footer{padding:24px 0}
+#widths{max-width:320px}
+#hint{display:block;margin-top:8px}
+@media(max-width:560px){form input,#widths{flex-basis:100%}section{padding:18px}}
 </style>
 <header><i>Λ</i>AtlasQA <small>LOCAL / 0.2</small></header>
-<h1>Check a page at two widths.</h1>
+<h1>Check a page at your chosen widths.</h1>
 <p>Compare mobile and desktop layouts, review basic accessibility checks and save a screenshot of each viewport.</p>
 <section><label for="url">Page URL</label>
 <form><input id="url" type="url" required placeholder="http://localhost:3000/" autocomplete="off"><button>Inspect page →</button></form>
-<small>390 × 844 &nbsp; / &nbsp; 1280 × 844 &nbsp; / &nbsp; Chromium</small>
+<label for="widths">Viewport widths (px)</label>
+<div class="line">
+ <input id="widths" value="390, 1280" aria-describedby="hint">
+ <button id="tablet" type="button">Phone + tablet + desktop</button>
+ <button id="reset" type="button">Reset</button>
+</div>
+<small id="hint">1–5 unique widths, 320–2560 px · Separate with commas · Height 844 px</small>
 <p>Use a trusted page you have permission to test. Reports include screenshots and stay in the local reports folder.</p>
-<div class="line"><button id="demo">Run demo</button><small>Two checkout samples · 24 checks</small></div><p role="status" id="status"></p></section>
+<div class="line"><button id="demo">Run demo</button><small>Fixed demo · 390 and 1280 px · 24 checks</small></div><p role="status" id="status"></p></section>
 <h2>Recent reports</h2><div id="history"></div><footer><small>Latest 25 runs · Delete files in reports to remove local evidence.</small></footer>
 <script>
 const el=id=>document.getElementById(id)
@@ -28,7 +37,13 @@ async function execute(url){
  status.textContent='Running Chromium…'
  document.querySelectorAll('button').forEach(b=>b.disabled=true)
  try{
-  const response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})})
+  const payload={url}
+  if(url){
+   const parts=el('widths').value.split(',').map(s=>s.trim())
+   if(!parts.every(s=>/^[0-9]+$/.test(s)))throw Error('Use whole widths separated by commas.')
+   payload.widths=parts.map(Number)
+  }
+  const response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(!response.ok)throw Error(await response.text())
   const {file,checks,issues}=await response.json()
   status.textContent=checks+' checks · '+issues+' unexpected results. '
@@ -41,6 +56,8 @@ async function execute(url){
  finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 document.querySelector('form').onsubmit=e=>{e.preventDefault();execute(el('url').value.trim())}
+el('reset').onclick=()=>{el('widths').value='390, 1280'}
+el('tablet').onclick=()=>{el('widths').value='390, 768, 1280'}
 el('demo').onclick=()=>execute('')
 historyList()
 </script></html>

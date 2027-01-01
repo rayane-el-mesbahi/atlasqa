@@ -1,3 +1,4 @@
+import {inspectionWidths} from './widths.js'
 import {createServer} from 'node:http'
 import {readFileSync,readdirSync,existsSync} from 'node:fs'
 import {audit,save,parseTarget} from './engine.js'
@@ -28,14 +29,16 @@ export function dashboard(run=audit){
     body+=chunk
     if(body.length>4096)return send(413,'URL too long')
    }
-   const {url}=JSON.parse(body)
+   const {url,widths}=JSON.parse(body)
    if(typeof url!=='string')return send(400,'Expected a URL or an empty string.')
    const target=parseTarget(url)
    if(target?.hostname==='127.0.0.1' && target.host===host)return send(400,'Choose a different site.')
+   if(!target && widths!==undefined)return send(400,'Demo widths are fixed.')
+   const selected=inspectionWidths(widths)
    if(busy)return send(409,'One inspection is already running.')
    busy=true
    try{
-    const summary=save(await run(url))
+    const summary=save(await run(url,undefined,selected))
     send(200,JSON.stringify(summary),'application/json')
    }finally{busy=false}
   }catch(error){send(400,error.message.slice(0,420))}
